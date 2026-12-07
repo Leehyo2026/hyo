@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>밀도 탑 만들기 실험실</title>
+<style>
+/* Layout: lab notebook — a sticky lesson timeline, then one column of numbered activity panels; the simulator sits beside its controls. */
+:root{
+  --bg:#F2F5F8; --surface:#FFFFFF; --ink:#14213D; --muted:#5B6577; --line:#D3DAE3; --accent:#0E7C86; --accent-soft:#E0F1F2;
+  --good:#2E7D4F; --warn:#B26A00;
+  --display:"Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  --body:"Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  --mono:ui-monospace, Consolas, "D2Coding", monospace;
+  --glass:#EEF3F7; --glass-edge:#9FB0C2;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0F1520; --surface:#172031; --ink:#E6EBF2; --muted:#9AA5B5; --line:#2A3547; --accent:#3FB8C2; --accent-soft:#163238;
+    --good:#5CC48A; --warn:#E3A33B; --glass:#1C2738; --glass-edge:#4A5B70; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0F1520; --surface:#172031; --ink:#E6EBF2; --muted:#9AA5B5; --line:#2A3547; --accent:#3FB8C2; --accent-soft:#163238;
+  --good:#5CC48A; --warn:#E3A33B; --glass:#1C2738; --glass-edge:#4A5B70; color-scheme: dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.6}
+h1,h2,h3{font-family:var(--display);font-weight:700;text-wrap:balance;margin:0;line-height:1.25}
+h1{font-size:clamp(30px,5vw,44px)}
+h2{font-size:26px}
+h3{font-size:19px}
+p{margin:0}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+header{padding:36px 0 20px}
+.lead{color:var(--muted);max-width:62ch;margin-top:8px}
+.goal{margin-top:16px;padding:12px 16px;border-left:4px solid var(--accent);background:var(--surface);border-radius:0 8px 8px 0;max-width:70ch}
+.goal b{color:var(--accent)}
+
+.timeline{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 0}
+.timeline ol{list-style:none;margin:0;padding:0;display:flex;gap:6px;overflow-x:auto}
+.timeline a{display:flex;flex-direction:column;min-width:112px;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);text-decoration:none;font-size:14px;line-height:1.35}
+.timeline a span{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.timeline a:hover,.timeline a:focus-visible{border-color:var(--accent)}
+
+main{display:flex;flex-direction:column;gap:22px;padding:24px 0 60px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:24px;scroll-margin-top:80px}
+.panel-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+.step-no{font-family:var(--mono);font-size:13px;color:var(--accent);background:var(--accent-soft);padding:2px 8px;border-radius:999px}
+.time{font-family:var(--mono);font-size:13px;color:var(--muted)}
+.panel > p.desc{color:var(--muted);margin-bottom:16px;max-width:68ch}
+.info{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-top:16px}
+.info label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+.checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:6px 16px}
+.checks label{display:flex;gap:8px;align-items:flex-start}
+.checks input{width:18px;height:18px;margin-top:3px;flex:none}
+td input[type=text]{width:100%;min-width:120px}
+.roles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:14px}
+.role{border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.role b{display:block}
+.role small{color:var(--muted)}
+.role input{margin-top:6px;width:100%}
+
+input[type=text],input[type=number],textarea,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+input[type=number]{font-family:var(--mono);width:100%;min-width:80px}
+textarea{width:100%;min-height:72px;resize:vertical}
+input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:6px 12px}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+:root[data-theme="dark"] button.primary{color:#0F1520}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) button.primary{color:#0F1520}}
+
+.table-wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:middle}
+th{font-weight:500;color:var(--muted);font-size:13px}
+td.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.swatch{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px;border:1px solid rgba(0,0,0,.15)}
+.chip{display:inline-block;font-size:12px;padding:1px 8px;border-radius:999px;border:1px solid currentColor}
+.chip.good{color:var(--good)}
+.chip.warn{color:var(--warn)}
+.formula{font-family:var(--mono);background:var(--bg);display:inline-block;padding:4px 10px;border-radius:6px;margin:4px 0 12px}
+
+/* Simulator */
+.lab{display:grid;grid-template-columns:minmax(220px,300px) 1fr minmax(200px,260px);gap:20px;align-items:start}
+@media (max-width:820px){.lab{grid-template-columns:1fr}}
+.shelf{display:flex;flex-direction:column;gap:6px}
+.shelf h3,.objects h3{margin-bottom:4px}
+.pour{display:flex;align-items:center;gap:10px;text-align:left;width:100%}
+.pour .name{flex:1}
+.pour .d{font-family:var(--mono);font-size:13px;color:var(--muted)}
+.pour[disabled]{opacity:.45;cursor:default}
+.cyl-box{display:flex;justify-content:center}
+svg#cyl{width:100%;max-width:260px;height:auto}
+.objects{display:flex;flex-direction:column;gap:6px}
+.toggle{display:flex;align-items:center;gap:8px}
+.toggle input{width:18px;height:18px}
+.sim-controls{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;align-items:center}
+.readout{margin-top:12px;padding:10px 12px;background:var(--bg);border-radius:8px;font-size:14px}
+.readout ul{margin:4px 0 0;padding-left:18px}
+.slider-row{display:flex;flex-direction:column;gap:4px;margin-top:14px}
+.slider-row input{width:100%}
+
+/* Activity 2 */
+.cell-btn{min-width:96px}
+.cell-btn[data-v="뜸"]{border-color:var(--accent);color:var(--accent)}
+.cell-btn[data-v="가라앉음"]{border-color:var(--warn);color:var(--warn)}
+.expect{display:block;font-size:12px;color:var(--muted);margin-top:4px}
+.order{list-style:none;padding:0;margin:10px 0;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.order li{display:flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:8px;padding:4px 6px 4px 10px;background:var(--bg)}
+.order li button{padding:0 6px;font-size:13px}
+.order .gt{border:none;background:none;padding:0 2px;font-family:var(--mono);color:var(--muted)}
+.feedback{margin-top:8px;font-size:14px}
+
+.qs{display:flex;flex-direction:column;gap:16px}
+.q label{font-weight:500;display:block;margin-bottom:6px}
+details{margin-top:6px;font-size:14px;color:var(--muted)}
+details summary{cursor:pointer;color:var(--accent)}
+.self td input{width:18px;height:18px}
+.footer-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.status{font-size:14px;color:var(--muted)}
+.dialog{display:none;margin-top:10px;padding:12px;border:1px solid var(--warn);border-radius:8px}
+.dialog.show{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+@media (prefers-reduced-motion: no-preference){
+  .layer{transition:y .4s ease,height .4s ease}
+  .obj{transition:transform .6s ease}
+}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <h1>밀도 탑 만들기 실험실</h1>
+  <p class="lead">설탕 양을 다르게 한 수돗물 용액으로 밀도 탑의 기본 층을 만들고, 올리고당과 식용유, 여러 고체를 더해 밀도를 비교해요. 입력한 내용은 이 브라우저에 저장돼요.</p>
+  <p class="goal"><b>탐구 목표</b> 설탕의 양을 다르게 한 설탕 용액과 여러 고체·액체 물질의 밀도를 비교하여 밀도 탑을 만들 수 있다.</p>
+  <div class="info" aria-label="실험 정보">
+    <label>학년 / 반 / 번호<input type="text" id="infoClass" placeholder="예: 1학년 3반 12번"></label>
+    <label>이름<input type="text" id="infoName"></label>
+    <label>모둠<input type="text" id="infoGroup" placeholder="예: 2모둠"></label>
+    <label>실험 날짜<input type="text" id="infoDate" placeholder="예: 12월 4일"></label>
+  </div>
+  <div class="roles" aria-label="모둠 역할">
+    <div class="role"><b>① 조장 · 시간 관리</b><small>진행 순서 확인, 시간 알림</small><input type="text" id="role1" placeholder="이름"></div>
+    <div class="role"><b>② 재료 담당</b><small>설탕 계량, 색소 넣기, 고체 넣기</small><input type="text" id="role2" placeholder="이름"></div>
+    <div class="role"><b>③ 실험 담당</b><small>밀도탑 쌓기 (스포이트)</small><input type="text" id="role3" placeholder="이름"></div>
+    <div class="role"><b>④ 기록 담당</b><small>결과표 작성, 사진 촬영, 그림 그리기</small><input type="text" id="role4" placeholder="이름"></div>
+  </div>
+</header>
+
+<nav class="timeline" aria-label="수업 순서">
+  <div class="wrap">
+    <ol>
+      <li><a href="#prep"><span>00–05분</span>가설 · 준비물</a></li>
+      <li><a href="#step1"><span>05–20분</span>1 설탕 용액</a></li>
+      <li><a href="#step2"><span>20–30분</span>2 고체 넣기</a></li>
+      <li><a href="#step3"><span>30–45분</span>3 밀도탑 쌓기</a></li>
+      <li><a href="#sim"><span>언제든</span>가상 실험실</a></li>
+      <li><a href="#wrapup"><span>45–60분</span>정리</a></li>
+    </ol>
+  </div>
+</nav>
+
+<main class="wrap">
+
+  <section class="panel" id="prep">
+    <div class="panel-head"><span class="step-no">시작</span><h2>탐구 문제와 가설</h2><span class="time">약 5분</span></div>
+    <p class="desc"><b>탐구 문제:</b> 물에 녹인 설탕의 양에 따라 용액의 밀도는 어떻게 달라질까?</p>
+    <div class="qs">
+      <div class="q">
+        <label for="hypo">나의 가설 (실험 전에 쓰기): 설탕을 많이 녹일수록 용액의 밀도는 ( ) 것이다.</label>
+        <input type="text" id="hypo" placeholder="빈칸에 들어갈 말" style="width:100%">
+      </div>
+      <div class="q">
+        <label for="hypoWhy">그렇게 생각한 까닭</label>
+        <textarea id="hypoWhy"></textarea>
+      </div>
+    </div>
+    <h3 style="margin-top:20px">변인 정리</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>변인</th><th>이번 실험에서는</th></tr></thead>
+        <tbody>
+          <tr><td>다르게 할 것 (조작 변인)</td><td><input type="text" id="varInd" style="width:100%"></td></tr>
+          <tr><td>같게 할 것 (통제 변인)</td><td><input type="text" id="varCtl" style="width:100%"></td></tr>
+          <tr><td>측정할 것 (종속 변인)</td><td><input type="text" id="varDep" style="width:100%"></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h3 style="margin-top:20px">준비물</h3>
+    <p class="desc" style="margin:4px 0 8px">실험 전에 모둠 쟁반에 있는지 확인하고 체크하세요.</p>
+    <div class="checks" id="prepList"></div>
+  </section>
+
+  <section class="panel" id="step1">
+    <div class="panel-head"><span class="step-no">활동 1</span><h2>설탕 용액 만들기</h2><span class="time">약 15분</span></div>
+    <p class="desc">수돗물 100 mL에 설탕을 다른 양으로 녹여 용액 4개를 만들어요.</p>
+    <ol>
+      <li>저울로 설탕을 잰다. 가장 오래 걸리는 D 컵부터 넣는다.</li>
+      <li>한 명이 한 컵씩 맡아 설탕이 다 녹을 때까지 젓는다.</li>
+      <li>색소를 1~2방울 넣고 이름표를 붙인다.</li>
+      <li>빈 100 mL 눈금실린더의 질량을 재고, 각 용액을 20 mL씩 넣어 질량을 잰 뒤 밀도를 계산한다. 잰 용액은 다시 컵에 붓는다.</li>
+    </ol>
+    <span class="formula">밀도 (g/mL) = 용액 질량 (g) ÷ 부피 20 mL</span>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
+      <label for="emptyMass">빈 100 mL 눈금실린더 질량 (g)</label>
+      <input type="number" id="emptyMass" step="0.1" style="width:120px" placeholder="예: 62.4">
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>컵</th><th>수돗물</th><th>설탕</th><th>용액 + 실린더 (g)</th><th>용액 질량 (g)</th><th>측정 밀도</th><th>예상 밀도</th><th></th></tr></thead>
+        <tbody id="act1"></tbody>
+      </table>
+    </div>
+    <p class="feedback" id="act1msg"></p>
+    <div class="qs" style="margin-top:12px">
+      <div class="q"><label for="learned1">알게 된 점: 설탕을 많이 녹일수록 밀도는</label><input type="text" id="learned1" style="width:100%"></div>
+      <div class="q"><label for="order1">밀도가 큰 순서 (예: D &gt; C &gt; B &gt; A)</label><input type="text" id="order1" style="width:100%"></div>
+    </div>
+  </section>
+
+  <section class="panel" id="step2">
+    <div class="panel-head"><span class="step-no">활동 2</span><h2>액체에 고체 넣기</h2><span class="time">약 10분</span></div>
+    <p class="desc">물, 식용유, 올리고당 비커에 고체를 넣고 칸을 눌러 결과를 골라요. 누를 때마다 ‘뜸’, ‘가라앉음’, 빈칸 순서로 바뀌어요. 액체에 가라앉으면 고체의 밀도가 더 크고, 뜨면 더 작아요.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>고체</th><th>물</th><th>식용유</th><th>올리고당</th></tr></thead>
+        <tbody id="act2"></tbody>
+      </table>
+    </div>
+    <div class="sim-controls"><button id="showExpect">보통 나오는 결과와 비교하기</button></div>
+
+    <h3 style="margin-top:22px">밀도가 큰 순서로 나열하기</h3>
+    <p class="desc" style="margin:4px 0 0">화살표로 순서를 바꿔 왼쪽이 가장 밀도가 크게 만들어요.</p>
+    <ol class="order" id="order"></ol>
+    <div class="sim-controls"><button id="checkOrder">순서 확인</button></div>
+    <p class="feedback" id="orderMsg"></p>
+  </section>
+
+  <section class="panel" id="step3">
+    <div class="panel-head"><span class="step-no">활동 3</span><h2>밀도탑 쌓기</h2><span class="time">약 15분</span></div>
+    <p class="desc">100 mL 눈금실린더에 밀도가 큰 것부터 한 층에 약 15 mL씩 쌓아요. 6층이면 약 90 mL가 돼요. 입구가 좁으니 포도는 작은 알을 고르세요.</p>
+    <ol>
+      <li>올리고당을 벽에 묻지 않게 바닥에 붓는다.</li>
+      <li>설탕 용액 D → C → B → A 순서로 넣는다. 눈금실린더를 기울여 벽면을 타고 천천히 흐르도록 한다 (스포이트 사용).</li>
+      <li>식용유를 맨 위에 붓는다.</li>
+      <li>포도, 플라스틱 조각, 동전을 핀셋으로 살짝 넣는다.</li>
+      <li>완성하면 바로 사진을 찍고 시각을 적는다.</li>
+    </ol>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0">
+      <label for="doneTime">완성 시각</label><input type="text" id="doneTime" placeholder="예: 10시 42분" style="width:160px">
+    </div>
+    <h3>고체가 멈춘 위치</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>고체</th><th>멈춘 층 (또는 경계)</th><th>알 수 있는 밀도 범위</th></tr></thead>
+        <tbody>
+          <tr><td>포도</td><td><input type="text" id="grapeAt" placeholder="예: A와 B 사이"></td><td><input type="text" id="grapeRange" placeholder="( )보다 크고 ( )보다 작다"></td></tr>
+          <tr><td>플라스틱 조각</td><td><input type="text" id="plasticAt"></td><td><input type="text" id="plasticRange" placeholder="( )보다 크고 ( )보다 작다"></td></tr>
+          <tr><td>동전</td><td><input type="text" id="coinAt"></td><td><input type="text" id="coinRange"></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="desc" style="margin:8px 0 0">밀도탑 그림은 아래 가상 실험실에서 우리 모둠 탑과 똑같이 만들어 보고, 실제 사진과 비교해요.</p>
+    <h3 style="margin-top:18px">시간이 지난 뒤 관찰 <small style="color:var(--muted);font-family:var(--body)">(완성 후 약 15~20분)</small></h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>관찰 시각</th><th>설탕 용액 층의 경계</th><th>식용유 층의 경계</th></tr></thead>
+        <tbody>
+          <tr><td>완성 직후</td><td><input type="text" id="nowSugar"></td><td><input type="text" id="nowOil"></td></tr>
+          <tr><td><input type="text" id="laterMin" placeholder="__분 뒤" style="width:90px"></td><td><input type="text" id="laterSugar" placeholder="예: 색이 번져 흐려짐"></td><td><input type="text" id="laterOil"></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel" id="sim">
+    <div class="panel-head"><span class="step-no">가상 실험실</span><h2>미리 쌓아 보고, 시간을 돌려 보기</h2></div>
+    <p class="desc">액체를 눌러 붓고 고체를 넣어 보세요. 실제처럼 천천히 부었다고 보고 밀도 순서대로 자리를 잡아요. 아래 슬라이더로 시간이 지나면 경계가 어떻게 되는지도 볼 수 있어요. 밀도 값은 대략적인 값이에요.</p>
+    <div class="lab">
+      <div class="shelf" id="shelf"><h3>액체 붓기</h3></div>
+      <div>
+        <div class="cyl-box"><svg id="cyl" viewBox="0 0 220 440" role="img" aria-label="가상 눈금실린더"></svg></div>
+      </div>
+      <div class="objects" id="objects">
+        <h3>고체 넣기</h3>
+      </div>
+    </div>
+    <div class="slider-row">
+      <label for="hours">시간 경과: <b id="hoursLbl">0시간</b></label>
+      <input type="range" id="hours" min="0" max="48" step="1" value="0">
+    </div>
+    <div class="sim-controls">
+      <label for="temp">액체 온도</label>
+      <select id="temp">
+        <option value="10">10 °C (차가운 수돗물)</option>
+        <option value="20" selected>20 °C (실온)</option>
+        <option value="40">40 °C (따뜻한 물)</option>
+        <option value="60">60 °C (뜨거운 물)</option>
+      </select>
+      <button id="fillAll">한 번에 다 붓기</button>
+      <button id="resetSim">비우기</button>
+    </div>
+    <div class="readout" id="readout"></div>
+  </section>
+
+  <section class="panel" id="wrapup">
+    <div class="panel-head"><span class="step-no">정리</span><h2>정리 및 결론</h2><span class="time">약 15분</span></div>
+    <div class="qs">
+      <div class="q">
+        <label for="q1">1. 나의 가설은 맞았나요? 실험 결과를 근거로 쓰세요.</label>
+        <textarea id="q1"></textarea>
+      </div>
+      <div class="q">
+        <label for="q2">2. 밀도 탑이 여러 층으로 나뉘어지는 까닭을 설명하세요.</label>
+        <textarea id="q2"></textarea>
+        <details><summary>예시 답 보기</summary>물질마다 밀도가 다르기 때문에 밀도가 큰 물질은 아래로 가라앉고 밀도가 작은 물질은 위로 떠서 층이 생긴다. 고체는 자신보다 밀도가 큰 층 위에 뜨고, 밀도가 작은 층에서는 가라앉는다.</details>
+      </div>
+      <div class="q">
+        <label for="q3">3. 포도는 물에서는 가라앉았는데 올리고당에서는 떴어요. 그 까닭은 무엇인가요?</label>
+        <textarea id="q3"></textarea>
+      </div>
+      <div class="q">
+        <label for="q4">4. 시간이 지나면 설탕 용액 층의 경계는 흐려지지만 식용유 층의 경계는 그대로예요. 그 까닭은 무엇인가요?</label>
+        <textarea id="q4"></textarea>
+        <details><summary>힌트</summary>설탕 용액끼리는 서로 섞이는 액체라서 입자가 스스로 퍼지는 확산이 일어나요. 식용유는 물과 섞이지 않아요. 가상 실험실에서 온도를 바꿔 보세요.</details>
+      </div>
+      <div class="q">
+        <label for="q5">5. 우리 모둠의 층이 깔끔하게 나뉘지 않았다면 그 원인은 무엇이고, 다시 한다면 어떻게 하겠나요?</label>
+        <textarea id="q5"></textarea>
+      </div>
+      <div class="q">
+        <label for="conclusion">결론 (한 문장)</label>
+        <input type="text" id="conclusion" style="width:100%">
+      </div>
+    </div>
+
+    <h3 style="margin-top:24px">안전 수칙</h3>
+    <ul>
+      <li>실험 내내 보안경과 실험복을 착용한다.</li>
+      <li>실험 재료는 먹지 않는다.</li>
+      <li>액체를 흘리면 바로 닦아 미끄러지지 않게 한다.</li>
+      <li>식용유는 싱크대에 버리지 않고 선생님이 준비한 통에 모은다.</li>
+    </ul>
+
+    <h3 style="margin-top:24px">자기 평가</h3>
+    <div class="table-wrap">
+      <table class="self">
+        <thead><tr><th>평가 내용</th><th>잘함</th><th>보통</th><th>노력 필요</th></tr></thead>
+        <tbody id="selfEval"></tbody>
+      </table>
+    </div>
+
+    <div class="q" style="margin-top:16px"><label for="feeling">실험 소감</label><textarea id="feeling"></textarea></div>
+
+    <div class="footer-actions" style="margin-top:22px">
+      <button class="primary" id="copyAll">결과 전체 복사</button>
+      <button id="clearAll">입력 내용 지우기</button>
+      <span class="status" id="status"></span>
+    </div>
+    <div class="dialog" id="clearDialog" role="alertdialog" aria-labelledby="clearQ">
+      <span id="clearQ">이 브라우저에 저장된 입력 내용을 모두 지울까요?</span>
+      <button id="clearYes">지우기</button><button id="clearNo">취소</button>
+    </div>
+  </section>
+</main>
+
+<script>
+(function(){
+  var LIQUIDS = [
+    {id:'oligo', name:'올리고당', d:1.35, color:'#B9772A', miscible:true},
+    {id:'D', name:'설탕 용액 D (설탕 150 g)', d:1.29, color:'#D6453F', miscible:true},
+    {id:'C', name:'설탕 용액 C (설탕 100 g)', d:1.23, color:'#EBC63A', miscible:true},
+    {id:'B', name:'설탕 용액 B (설탕 50 g)', d:1.14, color:'#3FA163', miscible:true},
+    {id:'A', name:'설탕 용액 A (수돗물)', d:1.00, color:'#3C82D6', miscible:true},
+    {id:'oil', name:'식용유', d:0.92, color:'#F1DF8E', miscible:false}
+  ];
+  var OBJECTS = [
+    {id:'coin', name:'동전', d:8.9},
+    {id:'grape', name:'포도', d:1.10},
+    {id:'plastic', name:'플라스틱 조각', d:0.95}
+  ];
+  var SUGAR = [
+    {id:'A', sugar:0, exp:1.00, color:'#3C82D6', colorName:'파랑'},
+    {id:'B', sugar:50, exp:1.14, color:'#3FA163', colorName:'초록'},
+    {id:'C', sugar:100, exp:1.23, color:'#EBC63A', colorName:'노랑'},
+    {id:'D', sugar:150, exp:1.29, color:'#D6453F', colorName:'빨강'}
+  ];
+  var ACT2_ROWS = ['포도','플라스틱 조각','동전'];
+  var ACT2_COLS = ['물','식용유','올리고당'];
+  var EXPECT = {
+    '포도':['가라앉음','가라앉음','뜸'],
+    '플라스틱 조각':['뜸','종류에 따라 다름','뜸'],
+    '동전':['가라앉음','가라앉음','가라앉음']
+  };
+  var ORDER_ITEMS = ['물','식용유','올리고당','포도','플라스틱 조각','동전'];
+  var ORDER_ANS = ['동전','올리고당','포도','물','플라스틱 조각','식용유'];
+  var SELF = ['설탕 양에 따라 밀도가 달라짐을 설명할 수 있다','여러 물질의 밀도를 부등호로 비교할 수 있다','밀도탑을 층이 나뉘게 쌓을 수 있다','내 역할을 책임감 있게 해냈다','안전 수칙을 지켰다'];
+  var SELF_OPTS = ['잘함','보통','노력 필요'];
+  var TEMP_FACTOR = {10:0.75, 20:1, 40:1.7, 60:2.4};
+  var KEY = 'density-tower-lab-v2';
+
+  var state = {
+    fields:{}, act1:{}, act2:{}, order:ORDER_ITEMS.slice(), self:{},
+    sim:{poured:[], objects:{}, hours:0, temp:20}
+  };
+  try{ var raw = localStorage.getItem(KEY); if(raw){ var s = JSON.parse(raw); for(var k in s){ state[k]=s[k]; } } }catch(e){}
+  if(!state.sim.poured){ state.sim = {poured:[], objects:{}, hours:0, temp:20}; }
+  function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
+  function $(id){ return document.getElementById(id); }
+
+  // ---------- plain fields ----------
+  var FIELD_IDS = ['infoClass','infoName','infoGroup','infoDate','role1','role2','role3','role4','hypo','hypoWhy','varInd','varCtl','varDep','emptyMass','learned1','order1','doneTime','grapeAt','grapeRange','plasticAt','plasticRange','coinAt','coinRange','nowSugar','nowOil','laterMin','laterSugar','laterOil','q1','q2','q3','q4','q5','conclusion','feeling'];
+  var PREP = ['수돗물 약 800 mL, 설탕 약 600 g, 식용 색소 4색','올리고당 약 80 mL, 식용유 약 80 mL','포도 4알, 플라스틱 조각 4개, 동전 4개','눈금실린더 100 mL 1개, 50 mL 1개','250 mL 비커 1개, 종이컵 4개','스포이트 2~3개, 숟가락(또는 유리 막대) 4개, 약숟가락, 핀셋','전자저울 (0.1 g 단위)','보안경, 실험복, 고무장갑','쟁반, 키친타월, 이름표(마스킹테이프 + 네임펜)','사진 촬영용 태블릿 또는 휴대폰'];
+  if(!state.prep) state.prep={};
+  PREP.forEach(function(t,i){
+    var lab=document.createElement('label'); lab.setAttribute('for','prep'+i);
+    var cb=document.createElement('input'); cb.type='checkbox'; cb.id='prep'+i; cb.checked=!!state.prep[i];
+    cb.addEventListener('change', function(){ state.prep[i]=cb.checked; save(); });
+    var sp=document.createElement('span'); sp.textContent=t;
+    lab.appendChild(cb); lab.appendChild(sp); $('prepList').appendChild(lab);
+  });
+  FIELD_IDS.forEach(function(id){
+    var el = $(id); if(!el) return;
+    if(state.fields[id]!=null) el.value = state.fields[id];
+    el.addEventListener('input', function(){ state.fields[id]=el.value; save(); if(id==='emptyMass') renderAct1Calc(); });
+  });
+
+  // ---------- Activity 1 ----------
+  var act1Body = $('act1');
+  SUGAR.forEach(function(r){
+    var tr = document.createElement('tr');
+    tr.innerHTML = '<td><span class="swatch" style="background:'+r.color+'"></span><b>'+r.id+'</b> <small>'+r.colorName+'</small></td>'+
+      '<td class="num">100 mL</td><td class="num">'+r.sugar+' g</td>'+
+      '<td><input type="number" step="0.1" id="m'+r.id+'" aria-label="'+r.id+' 용액과 실린더 질량"></td>'+
+      '<td class="num" id="sm'+r.id+'">–</td><td class="num" id="dd'+r.id+'">–</td>'+
+      '<td class="num">약 '+r.exp.toFixed(2)+'</td><td id="ck'+r.id+'"></td>';
+    act1Body.appendChild(tr);
+    var inp = tr.querySelector('input');
+    if(state.act1[r.id]!=null) inp.value = state.act1[r.id];
+    inp.addEventListener('input', function(){ state.act1[r.id]=inp.value; save(); renderAct1Calc(); });
+  });
+  function renderAct1Calc(){
+    var empty = parseFloat($('emptyMass').value);
+    var ds = [];
+    SUGAR.forEach(function(r){
+      var m = parseFloat(state.act1[r.id]);
+      var sm = $('sm'+r.id), dd = $('dd'+r.id), ck = $('ck'+r.id);
+      if(isNaN(empty) || isNaN(m)){ sm.textContent='–'; dd.textContent='–'; ck.innerHTML=''; return; }
+      var mass = m - empty, d = mass/20;
+      sm.textContent = mass.toFixed(1)+' g';
+      dd.textContent = d.toFixed(2);
+      ds.push({id:r.id, d:d});
+      ck.innerHTML = Math.abs(d-r.exp) <= 0.04 ? '<span class="chip good">예상과 비슷</span>' : '<span class="chip warn">다시 재 보기</span>';
+    });
+    var msg = $('act1msg');
+    if(ds.length===4){
+      var inc = ds[0].d<ds[1].d && ds[1].d<ds[2].d && ds[2].d<ds[3].d;
+      msg.textContent = inc ? '설탕을 많이 녹일수록 밀도가 커졌어요. 밀도탑은 D → C → B → A 순서로 쌓으면 돼요.'
+        : '밀도가 설탕 양 순서대로 커지지 않았어요. 부피를 20 mL에 정확히 맞췄는지, 설탕이 다 녹았는지 확인해 보세요.';
+    } else msg.textContent = '';
+  }
+  renderAct1Calc();
+
+  // ---------- Activity 2 ----------
+  var act2Body = $('act2'), showExp = false;
+  function renderAct2(){
+    act2Body.innerHTML='';
+    ACT2_ROWS.forEach(function(row){
+      var tr = document.createElement('tr');
+      var th = document.createElement('td'); th.innerHTML='<b>'+row+'</b>'; tr.appendChild(th);
+      ACT2_COLS.forEach(function(col, ci){
+        var key = row+'|'+col, v = state.act2[key]||'';
+        var td = document.createElement('td');
+        var b = document.createElement('button');
+        b.className='cell-btn'; b.dataset.v=v; b.textContent = v||'선택';
+        b.setAttribute('aria-label', row+'을(를) '+col+'에 넣은 결과: '+(v||'아직 없음'));
+        b.addEventListener('click', function(){
+          var nv = v===''?'뜸':(v==='뜸'?'가라앉음':'');
+          state.act2[key]=nv; save(); renderAct2();
+        });
+        td.appendChild(b);
+        if(showExp){ var e=document.createElement('span'); e.className='expect'; e.textContent='보통: '+EXPECT[row][ci]; td.appendChild(e); }
+        tr.appendChild(td);
+      });
+      act2Body.appendChild(tr);
+    });
+  }
+  $('showExpect').addEventListener('click', function(){ showExp=!showExp; this.textContent = showExp?'비교 숨기기':'보통 나오는 결과와 비교하기'; renderAct2(); });
+  renderAct2();
+
+  var orderEl = $('order');
+  function renderOrder(){
+    orderEl.innerHTML='';
+    state.order.forEach(function(item, i){
+      if(i>0){ var gt=document.createElement('li'); gt.className='gt'; gt.setAttribute('aria-hidden','true'); gt.textContent='>'; orderEl.appendChild(gt); }
+      var li=document.createElement('li');
+      var up=document.createElement('button'); up.textContent='◀'; up.setAttribute('aria-label',item+' 앞으로'); up.disabled = i===0;
+      var dn=document.createElement('button'); dn.textContent='▶'; dn.setAttribute('aria-label',item+' 뒤로'); dn.disabled = i===state.order.length-1;
+      up.addEventListener('click', function(){ swap(i,i-1); });
+      dn.addEventListener('click', function(){ swap(i,i+1); });
+      var span=document.createElement('span'); span.textContent=item;
+      li.appendChild(up); li.appendChild(span); li.appendChild(dn);
+      orderEl.appendChild(li);
+    });
+  }
+  function swap(a,b){ var t=state.order[a]; state.order[a]=state.order[b]; state.order[b]=t; save(); renderOrder(); $('orderMsg').textContent=''; }
+  $('checkOrder').addEventListener('click', function(){
+    var wrong = [];
+    state.order.forEach(function(it,i){ if(it!==ORDER_ANS[i]) wrong.push(it); });
+    var msg = $('orderMsg');
+    if(wrong.length===0) msg.innerHTML='<span class="chip good">보통 나오는 결과와 같아요</span> 동전 > 올리고당 > 포도 > 물 > 플라스틱 조각 > 식용유';
+    else if(wrong.length===2 && wrong.indexOf('플라스틱 조각')>-1 && wrong.indexOf('식용유')>-1)
+      msg.innerHTML='<span class="chip good">거의 맞아요</span> 플라스틱 조각과 식용유의 순서는 플라스틱 종류에 따라 바뀔 수 있어요. 실제로 관찰한 결과를 따르세요.';
+    else msg.innerHTML='<span class="chip warn">다시 생각해 보기</span> 활동 2 표에서 “뜸”은 그 액체보다 밀도가 작다는 뜻이에요. 위치가 다른 항목: '+wrong.join(', ');
+  });
+  renderOrder();
+
+  // ---------- Self evaluation ----------
+  var selfBody=$('selfEval');
+  SELF.forEach(function(text, i){
+    var tr=document.createElement('tr');
+    var td=document.createElement('td'); td.textContent=text; tr.appendChild(td);
+    SELF_OPTS.forEach(function(opt){
+      var c=document.createElement('td');
+      var r=document.createElement('input'); r.type='radio'; r.name='self'+i; r.id='self'+i+'_'+opt; r.value=opt;
+      r.setAttribute('aria-label', text+': '+opt);
+      if(state.self[i]===opt) r.checked=true;
+      r.addEventListener('change', function(){ state.self[i]=opt; save(); });
+      c.appendChild(r); tr.appendChild(c);
+    });
+    selfBody.appendChild(tr);
+  });
+
+  // ---------- Simulator ----------
+  var SVGNS='http://www.w3.org/2000/svg';
+  var svg=$('cyl');
+  var CX0=60, CX1=160, BOTTOM=400, LAYER_H=50, TOP=70;
+  var shelf=$('shelf');
+  LIQUIDS.forEach(function(l){
+    var b=document.createElement('button'); b.className='pour'; b.id='pour_'+l.id;
+    b.innerHTML='<span class="swatch" style="background:'+l.color+'"></span><span class="name">'+l.name+'</span><span class="d">'+l.d.toFixed(2)+'</span>';
+    b.addEventListener('click', function(){ if(state.sim.poured.indexOf(l.id)<0){ state.sim.poured.push(l.id); save(); renderSim(); } });
+    shelf.appendChild(b);
+  });
+  var objWrap=$('objects');
+  OBJECTS.forEach(function(o){
+    var lab=document.createElement('label'); lab.className='toggle'; lab.setAttribute('for','obj_'+o.id);
+    var cb=document.createElement('input'); cb.type='checkbox'; cb.id='obj_'+o.id; cb.checked=!!state.sim.objects[o.id];
+    cb.addEventListener('change', function(){ state.sim.objects[o.id]=cb.checked; save(); renderSim(); });
+    var sp=document.createElement('span'); sp.innerHTML=o.name+' <small style="color:var(--muted);font-family:var(--mono)">약 '+o.d+'</small>';
+    lab.appendChild(cb); lab.appendChild(sp); objWrap.appendChild(lab);
+  });
+  var note=document.createElement('p'); note.style.fontSize='13px'; note.style.color='var(--muted)';
+  note.textContent='포도와 플라스틱 밀도는 대략적인 예시예요. 실제 재료는 조금씩 달라요.';
+  objWrap.appendChild(note);
+
+  var hours=$('hours'), temp=$('temp');
+  hours.value=state.sim.hours||0; temp.value=String(state.sim.temp||20);
+  hours.addEventListener('input', function(){ state.sim.hours=+hours.value; save(); renderSim(); });
+  temp.addEventListener('change', function(){ state.sim.temp=+temp.value; save(); renderSim(); });
+  $('fillAll').addEventListener('click', function(){ state.sim.poured=LIQUIDS.map(function(l){return l.id;}); save(); renderSim(); });
+  $('resetSim').addEventListener('click', function(){ state.sim={poured:[],objects:{},hours:0,temp:+temp.value}; hours.value=0; OBJECTS.forEach(function(o){$('obj_'+o.id).checked=false;}); save(); renderSim(); });
+
+  function el(tag, attrs, parent){ var e=document.createElementNS(SVGNS,tag); for(var k in attrs) e.setAttribute(k,attrs[k]); if(parent) parent.appendChild(e); return e; }
+  function cssVar(n){ return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+  function blurMm(h, t){ // diffusion length sqrt(2Dt), D ≈ 5e-10 m²/s at 20 °C
+    if(h<=0) return 0;
+    var D=5e-10*TEMP_FACTOR[t];
+    return Math.sqrt(2*D*h*3600)*1000;
+  }
+
+  function renderSim(){
+    while(svg.firstChild) svg.removeChild(svg.firstChild);
+    var edge=cssVar('--glass-edge'), glass=cssVar('--glass'), muted=cssVar('--muted'), ink=cssVar('--ink');
+    var defs=el('defs',{},svg);
+    // glass body
+    el('rect',{x:CX0,y:TOP-30,width:CX1-CX0,height:BOTTOM-TOP+30,fill:glass,stroke:'none'},svg);
+    var layers = state.sim.poured.map(function(id){ return LIQUIDS.filter(function(l){return l.id===id;})[0]; })
+      .sort(function(a,b){ return b.d-a.d; });
+    var pxPerMm = LAYER_H/26; // 15 mL ≈ 2.6 cm in a 100 mL cylinder
+    var mm = blurMm(state.sim.hours, state.sim.temp);
+    var blurPx = Math.min(LAYER_H*0.9, mm*pxPerMm);
+    // layers bottom-up
+    var g=el('g',{},svg);
+    layers.forEach(function(l,i){
+      var y=BOTTOM-(i+1)*LAYER_H;
+      el('rect',{class:'layer',x:CX0,y:y,width:CX1-CX0,height:LAYER_H,fill:l.color,'fill-opacity':l.id==='oil'?0.75:0.9},g);
+      el('text',{x:CX1+8,y:y+LAYER_H/2+4,'font-size':11,fill:muted,'font-family':'Apple SD Gothic Neo, Malgun Gothic, sans-serif'},g).textContent=l.id==='oil'?'식용유':(l.id==='oligo'?'올리고당':l.id);
+    });
+    // diffusion blur at miscible boundaries
+    for(var i=0;i<layers.length-1;i++){
+      var lo=layers[i], hi=layers[i+1];
+      if(!(lo.miscible && hi.miscible) || blurPx<0.5) continue;
+      var yb=BOTTOM-(i+1)*LAYER_H;
+      var gid='gr'+i;
+      var lg=el('linearGradient',{id:gid,x1:0,y1:0,x2:0,y2:1},defs);
+      el('stop',{offset:'0%','stop-color':hi.color,'stop-opacity':0.9},lg);
+      el('stop',{offset:'100%','stop-color':lo.color,'stop-opacity':0.9},lg);
+      el('rect',{x:CX0,y:yb-blurPx,width:CX1-CX0,height:blurPx*2,fill:'url(#'+gid+')'},g);
+    }
+    // objects
+    var placed={};
+    OBJECTS.forEach(function(o){
+      if(!state.sim.objects[o.id]) return;
+      var idx=0; // number of layers below the resting point
+      for(var k=layers.length-1;k>=0;k--){ if(layers[k].d>o.d){ idx=k+1; break; } }
+      var y=BOTTOM-idx*LAYER_H;
+      var n=placed[idx]||0; placed[idx]=n+1;
+      var x=CX0+28+n*26;
+      if(o.id==='coin'){ el('ellipse',{class:'obj',cx:x,cy:y-4,rx:11,ry:4,fill:'#B08D57',stroke:'#7A5F33'},svg); }
+      if(o.id==='grape'){ el('circle',{class:'obj',cx:x,cy:y-9,r:9,fill:'#6B3FA0',stroke:'#3E2160'},svg); el('circle',{cx:x-3,cy:y-12,r:2,fill:'#fff','fill-opacity':.5},svg); }
+      if(o.id==='plastic'){ el('rect',{class:'obj',x:x-10,y:y-7,width:20,height:7,rx:1.5,fill:'#E9EEF3',stroke:'#7D8A99'},svg); }
+    });
+    // glass outline + graduation marks
+    el('path',{d:'M'+CX0+' '+(TOP-30)+' L'+CX0+' '+BOTTOM+' L'+CX1+' '+BOTTOM+' L'+CX1+' '+(TOP-30),fill:'none',stroke:edge,'stroke-width':3},svg);
+    el('rect',{x:CX0-25,y:BOTTOM,width:CX1-CX0+50,height:12,rx:3,fill:edge},svg);
+    for(var v=0; v<=100; v+=5){
+      var yy=BOTTOM - v*(LAYER_H/15);
+      if(yy<TOP-30) break;
+      var big = v%20===0;
+      el('line',{x1:CX0,x2:CX0+(big?16:9),y1:yy,y2:yy,stroke:edge,'stroke-width':1.5},svg);
+      if(big && v>0) el('text',{x:CX0-6,y:yy+4,'text-anchor':'end','font-size':11,fill:muted,'font-family':'Consolas, monospace'},svg).textContent=v;
+    }
+    el('text',{x:CX0-6,y:TOP-36,'text-anchor':'end','font-size':11,fill:muted,'font-family':'Consolas, monospace'},svg).textContent='mL';
+
+    // pour buttons state
+    LIQUIDS.forEach(function(l){ $('pour_'+l.id).disabled = state.sim.poured.indexOf(l.id)>-1; });
+    $('hoursLbl').textContent = state.sim.hours+'시간';
+
+    // readout
+    var r=$('readout'), items=[];
+    if(layers.length===0) items.push('왼쪽에서 액체를 눌러 부어 보세요. 어떤 순서로 눌러도 밀도 순서대로 자리를 잡아요.');
+    else items.push('아래에서부터: '+layers.map(function(l){return l.id==='oil'?'식용유':(l.id==='oligo'?'올리고당':l.id);}).join(' → '));
+    OBJECTS.forEach(function(o){
+      if(!state.sim.objects[o.id]) return;
+      var below=null, above=null;
+      for(var k=layers.length-1;k>=0;k--){ if(layers[k].d>o.d){ below=layers[k]; above=layers[k+1]||null; break; } }
+      var nm=function(l){return l.id==='oil'?'식용유':(l.id==='oligo'?'올리고당':l.id);};
+      if(!below) items.push(o.name+': 바닥까지 가라앉음 (모든 액체보다 밀도가 큼)');
+      else if(!above) items.push(o.name+': 맨 위 '+nm(below)+' 위에 뜸');
+      else items.push(o.name+': '+nm(above)+'와 '+nm(below)+' 경계에 멈춤 → 밀도가 '+above.d.toFixed(2)+'보다 크고 '+below.d.toFixed(2)+'보다 작음');
+    });
+    if(state.sim.hours>0 && layers.length>1){
+      items.push('설탕 용액끼리의 경계가 위아래로 약 '+mm.toFixed(1)+' mm씩 번졌어요 ('+state.sim.temp+' °C 기준). 식용유는 물과 섞이지 않아 경계가 그대로예요.');
+    }
+    r.innerHTML='<b>관찰</b><ul>'+items.map(function(t){return '<li>'+t+'</li>';}).join('')+'</ul>';
+  }
+  renderSim();
+  try{ window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', renderSim); }catch(e){}
+  new MutationObserver(renderSim).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+  // ---------- Copy & clear ----------
+  $('copyAll').addEventListener('click', function(){
+    var f=state.fields, L=[];
+    L.push('[밀도 탑 만들기 실험 결과]');
+    L.push((f.infoClass||'')+' '+(f.infoName||'')+' / '+(f.infoGroup||'')+' / '+(f.infoDate||''));
+    L.push('모둠: 조장 '+(f.role1||'')+' / 재료 '+(f.role2||'')+' / 실험 '+(f.role3||'')+' / 기록 '+(f.role4||''));
+    L.push('', '가설: 설탕을 많이 녹일수록 밀도는 '+(f.hypo||'(  )')+' 것이다. 까닭: '+(f.hypoWhy||''));
+    L.push('변인: 조작 '+(f.varInd||'-')+' / 통제 '+(f.varCtl||'-')+' / 종속 '+(f.varDep||'-'));
+    L.push('', '활동 1 설탕 용액 (빈 실린더 '+(f.emptyMass||'-')+' g)');
+    SUGAR.forEach(function(r){ L.push(' '+r.id+' 설탕 '+r.sugar+' g: 밀도 '+$('dd'+r.id).textContent); });
+    L.push(' 알게 된 점: '+(f.learned1||'')+' / 밀도 순서: '+(f.order1||''));
+    L.push('', '활동 2');
+    ACT2_ROWS.forEach(function(row){ L.push(' '+row+': '+ACT2_COLS.map(function(c){return c+' '+(state.act2[row+'|'+c]||'-');}).join(', ')); });
+    L.push(' 밀도 순서: '+state.order.join(' > '));
+    L.push('', '활동 3 (완성 '+(f.doneTime||'-')+')');
+    L.push(' 포도: '+(f.grapeAt||'-')+' / '+(f.grapeRange||''));
+    L.push(' 플라스틱 조각: '+(f.plasticAt||'-')+' / '+(f.plasticRange||''));
+    L.push(' 동전: '+(f.coinAt||'-')+' / '+(f.coinRange||''));
+    L.push(' 완성 직후: 설탕 용액 경계 '+(f.nowSugar||'-')+' / 식용유 경계 '+(f.nowOil||'-'));
+    L.push(' '+(f.laterMin||'__분 뒤')+': 설탕 용액 경계 '+(f.laterSugar||'-')+' / 식용유 경계 '+(f.laterOil||'-'));
+    L.push('', '정리');
+    ['q1','q2','q3','q4','q5'].forEach(function(q,i){ L.push(' '+(i+1)+'. '+(f[q]||'')); });
+    L.push(' 결론: '+(f.conclusion||''));
+    L.push('', '자기 평가');
+    SELF.forEach(function(t,i){ L.push(' '+t+': '+(state.self[i]||'-')); });
+    L.push('', '실험 소감: '+(f.feeling||''));
+    var text=L.join('\n'), st=$('status');
+    try{
+      navigator.clipboard.writeText(text).then(function(){ st.textContent='복사했어요. 과제 제출 칸에 붙여 넣으세요.'; }, function(){ st.textContent='복사가 막혀 있어요. 화면을 직접 선택해 복사해 주세요.'; });
+    }catch(e){ st.textContent='복사가 막혀 있어요. 화면을 직접 선택해 복사해 주세요.'; }
+  });
+  $('clearAll').addEventListener('click', function(){ $('clearDialog').classList.add('show'); $('clearYes').focus(); });
+  $('clearNo').addEventListener('click', function(){ $('clearDialog').classList.remove('show'); });
+  $('clearYes').addEventListener('click', function(){
+    try{ localStorage.removeItem(KEY); }catch(e){}
+    state={fields:{},act1:{},act2:{},order:ORDER_ITEMS.slice(),self:{},prep:{},sim:{poured:[],objects:{},hours:0,temp:20}};
+    document.querySelectorAll('input[type=text],input[type=number],textarea').forEach(function(i){ i.value=''; });
+    document.querySelectorAll('input[type=radio],input[type=checkbox]').forEach(function(i){ i.checked=false; });
+    hours.value=0; temp.value='20';
+    $('clearDialog').classList.remove('show');
+    renderAct1Calc(); renderAct2(); renderOrder(); renderSim(); $('orderMsg').textContent=''; $('status').textContent='지웠어요.';
+  });
+})();
+</script>
+</body>
+</html>
